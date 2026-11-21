@@ -1,0 +1,13 @@
+#ifndef __ICS_H723_REPORT_SHAPE_H
+#define __ICS_H723_REPORT_SHAPE_H
+
+/* Selected internal memory and UART DMA table shape. */
+#define ICS_H723_BOOT_REGION_ROWS 5u
+#define ICS_H723_BOOT_MASTER_ROWS 2u
+#define ICS_H723_BOOT_VIEW_ROWS 6u
+#define ICS_H723_BOOT_EDGE_ROWS 6u
+#define ICS_H723_BOOT_CPU_ROWS 1u
+#define ICS_H723_BOOT_DMA_PATH_ROWS 2u
+#define ICS_H723_BASE_RESERVATION_ROWS 4u
+
+#endif

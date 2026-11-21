@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "target": "NuttxModule::IcsH723Board",
+  "kind": "BOARD",
+  "version": "1.0.0",
+  "sdkAbi": 1,
+  "schemaAbi": 1,
+  "sourceDir": ".",
+  "nativeTarget": "IcsH723Board::Native",
+  "depends": [
+    {
+      "target": "NuttxModule::Stm32H7Soc",
+      "package": "Stm32H7Soc",
+      "version": "1.0.0"
+    }
+  ],
+  "deviceTreeAuthor": "host/board.cs",
+  "bindings": [],
+  "boardConfigRoot": "configs",
+  "linkerDir": "native/scripts",
+  "linkerScript": "native/scripts/typed-base.ld",
+  "bootOpsRegisterHeader": "native/include/ics_h723_boot_ops.h",
+  "bootOpsRegisterSymbol": "ics_h723_boot_ops_register",
+  "toolchainFile": "toolchains/arm-gnu.cmake"
+}
