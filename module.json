@@ -4,7 +4,6 @@
   "kind": "BOARD",
   "version": "1.0.0",
   "sdkAbi": 1,
-  "schemaAbi": 1,
   "sourceDir": ".",
   "nativeTarget": "IcsH723Board::Native",
   "depends": [
@@ -14,12 +13,8 @@
       "version": "1.0.0"
     }
   ],
-  "deviceTreeAuthor": "host/board.cs",
-  "bindings": [],
+  "deviceTreeAuthor": "devicetree/board.cs",
   "boardConfigRoot": "configs",
-  "linkerDir": "native/scripts",
-  "linkerScript": "native/scripts/typed-base.ld",
-  "bootOpsRegisterHeader": "native/include/ics_h723_boot_ops.h",
-  "bootOpsRegisterSymbol": "ics_h723_boot_ops_register",
+  "linkerScript": "native/scripts/flash.ld",
   "toolchainFile": "toolchains/arm-gnu.cmake"
 }

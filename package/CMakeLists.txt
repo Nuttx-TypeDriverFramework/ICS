@@ -16,6 +16,9 @@ install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../native"
                   "${CMAKE_CURRENT_SOURCE_DIR}/../configs"
                   "${CMAKE_CURRENT_SOURCE_DIR}/../toolchains"
         DESTINATION "${_module_dir}")
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../devicetree"
+        DESTINATION "${_module_dir}" FILES_MATCHING PATTERN "*.cs"
+        PATTERN "bin" EXCLUDE PATTERN "obj" EXCLUDE)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../CMakeLists.txt"
               "${CMAKE_CURRENT_SOURCE_DIR}/../module.json"
         DESTINATION "${_module_dir}")
