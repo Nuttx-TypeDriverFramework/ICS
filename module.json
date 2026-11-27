@@ -11,6 +11,11 @@
       "target": "NuttxModule::Stm32H7Soc",
       "package": "Stm32H7Soc",
       "version": "1.0.0"
+    },
+    {
+      "target": "NuttxModule::WinbondW25qxx",
+      "package": "WinbondW25qxx",
+      "version": "1.0.0"
     }
   ],
   "deviceTreeAuthor": "devicetree/board.cs",

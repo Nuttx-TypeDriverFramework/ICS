@@ -1,6 +1,6 @@
 #ifndef __BOARDS_ARM_STM32H7_ICS_STM32H723ZG_INCLUDE_BOARD_H
 #define __BOARDS_ARM_STM32H7_ICS_STM32H723ZG_INCLUDE_BOARD_H
 
-#include <generated/typed/stm32h7_config.h>
+#include <nuttx/config.h>
 
 #endif /* __BOARDS_ARM_STM32H7_ICS_STM32H723ZG_INCLUDE_BOARD_H */
