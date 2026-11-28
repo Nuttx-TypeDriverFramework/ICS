@@ -31,18 +31,35 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
     public override IChip Chip => H723;
     public override IClockPlan Clock => ClockPlan;
 
+    // V1.3 C# NativeAOT hardware carries 64 MB OCTOSPI1 NOR XIP (0x90000000),
+    // 32 MB U9 W9825G6KH-6I on FMC SDRAM Bank 1 (RAM_SDNE0 -> 0xC0000000), and
+    // 32 MB U2 footprint on FMC SDRAM Bank 2 (RAM_SDNE1 -> 0xD0000000).
+    // D2 DMA1/DMA2 bounce cleanly via AXI SRAM.
+    public override IReadOnlyList<MemoryWindow> ExternalMemoryWindows =>
+    [
+        new("OCTOSPI1",   0x90000000UL, 0x90000000UL, 64UL * 1024UL * 1024UL,
+            1UL << (int)PartSelection.MdmaMasterId, MemoryAccess.ReadExecute,
+            CachePolicy.WriteThrough, H723.CacheLineBytes),
+        new("FMC_SDRAM1", 0xC0000000UL, 0xC0000000UL, 32UL * 1024UL * 1024UL,
+            1UL << (int)PartSelection.MdmaMasterId, MemoryAccess.ReadWriteExecute,
+            CachePolicy.WriteBack, H723.CacheLineBytes),
+        new("FMC_SDRAM2", 0xD0000000UL, 0xD0000000UL, 32UL * 1024UL * 1024UL,
+            1UL << (int)PartSelection.MdmaMasterId, MemoryAccess.ReadWriteExecute,
+            CachePolicy.WriteBack, H723.CacheLineBytes),
+    ];
+
     public override IEnumerable<IDeviceNode> Devices =>
     [
         // V1.3 schematic CN1 J-Link VCOM (Pin 17 PA9 TX / Pin 5 PA10 RX) -> circular DMA1 S0/S1.
         Stm32H7Uart.Create(
             "uart0", H723, ClockPlan, H723.USART1, tx: H723.PA9, rx: H723.PA10,
-            line: UartFamily.Line(115200), rxMode: UartRx.Raw(ringBytes: 4096),
+            line: UartFamily.Line(115200), rxMode: UartRx.Raw(),
             useDma: true, rxDma: H723.DMA1.Stream0, txDma: H723.DMA1.Stream1),
 
         // V1.3 schematic header H3 auxiliary UART (USART2: PD5 TX / PA3 RX) -> circular DMA1 S2/S3.
         Stm32H7Uart.Create(
             "uart1", H723, ClockPlan, H723.USART2, tx: H723.PD5, rx: H723.PA3,
-            line: UartFamily.Line(115200), rxMode: UartRx.Raw(ringBytes: 4096),
+            line: UartFamily.Line(115200), rxMode: UartRx.Raw(),
             useDma: true, rxDma: H723.DMA1.Stream2, txDma: H723.DMA1.Stream3),
     ];
 

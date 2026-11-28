@@ -31,12 +31,12 @@ public sealed class IcsStm32H723ZgBoardB : DerivedBoard<IcsStm32H723ZgBoard>
             [
                 Stm32H7Uart.Create(
                     "uart0", H723, ClockPlan, H723.USART1, tx: H723.PA9, rx: H723.PA10,
-                    line: UartFamily.Line(115200), rxMode: UartRx.Raw(ringBytes: 4096),
+                    line: UartFamily.Line(115200), rxMode: UartRx.Raw(),
                     useDma: true, rxDma: H723.DMA1.Stream0, txDma: H723.DMA1.Stream1),
 
                 Stm32H7Uart.Create(
                     "uart1", H723, ClockPlan, H723.USART2, tx: H723.PD5, rx: H723.PA3,
-                    line: UartFamily.Line(115200), rxMode: UartRx.Raw(ringBytes: 4096),
+                    line: UartFamily.Line(115200), rxMode: UartRx.Raw(),
                     useDma: true, rxDma: H723.DMA1.Stream2, txDma: H723.DMA1.Stream3),
 
                 spi4,

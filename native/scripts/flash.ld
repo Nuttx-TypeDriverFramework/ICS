@@ -1,12 +1,10 @@
-/* Multi-domain Flash + AXI-SRAM + DTCM + D2/D3 Non-Cacheable DMA linker script for ICS STM32H723ZG */
+/* Multi-domain Flash + AXI-SRAM + DTCM All-Cacheable linker script for ICS STM32H723ZG */
 
 MEMORY
 {
   flash  (rx)  : ORIGIN = 0x08000000, LENGTH = 1024K
   dtcm   (rw)  : ORIGIN = 0x20000000, LENGTH = 128K
   sram   (rwx) : ORIGIN = 0x24000000, LENGTH = 320K
-  d2sram (rw)  : ORIGIN = 0x30000000, LENGTH = 32K
-  d3sram (rw)  : ORIGIN = 0x38000000, LENGTH = 16K
 }
 
 OUTPUT_ARCH(arm)
@@ -87,27 +85,6 @@ SECTIONS
 
   _framfuncs = LOADADDR(.ramfunc);
 
-  /* Domain-partitioned Non-Cacheable DMA pools (MPU TEX=001, C=0, B=0) placed
-   * strictly BEFORE .bss so wildcard *(.bss.*) never captures DMA pools into
-   * Write-Back AXI SRAM.
-   */
-  .dma_nc_d2 (NOLOAD) : ALIGN(32)
-  {
-    _sdma_nc_d2 = ABSOLUTE(.);
-    *(.bss.dma_nc_d2*)
-    *(.bss.dma_nc_axi*)
-    . = ALIGN(32);
-    _edma_nc_d2 = ABSOLUTE(.);
-  } > d2sram
-
-  .dma_nc_d3 (NOLOAD) : ALIGN(32)
-  {
-    _sdma_nc_d3 = ABSOLUTE(.);
-    *(.bss.dma_nc_d3*)
-    . = ALIGN(32);
-    _edma_nc_d3 = ABSOLUTE(.);
-  } > d3sram
-
   .dtcm_bss (NOLOAD) : ALIGN(32)
   {
     _sdtcm_bss = ABSOLUTE(.);
@@ -116,13 +93,13 @@ SECTIONS
     _edtcm_bss = ABSOLUTE(.);
   } > dtcm
 
-  .bss (NOLOAD) : ALIGN(32)
+  .bss (NOLOAD) : ALIGN(64)
   {
     _sbss = ABSOLUTE(.);
     *(.bss .bss.*)
     *(.gnu.linkonce.b.*)
     *(COMMON)
-    . = ALIGN(32);
+    . = ALIGN(64);
     _ebss = ABSOLUTE(.);
   } > sram
 

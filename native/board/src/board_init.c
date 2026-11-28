@@ -29,8 +29,8 @@ void board_late_initialize(void)
   if (res.code != OS_OK)
     {
       syslog(LOG_ERR,
-             "Typed memory/MPU verification failed: code=%lu domain=%u\n",
-             (unsigned long)res.code, (unsigned int)res.domain);
+             "Typed memory/MPU verification failed: code=%u domain=%u\n",
+             (unsigned int)res.code, (unsigned int)res.domain);
       PANIC();
     }
 
@@ -38,8 +38,8 @@ void board_late_initialize(void)
   if (res.code != OS_OK)
     {
       syslog(LOG_ERR,
-             "Typed platform boot failed: code=%lu domain=%u detail=%s\n",
-             (unsigned long)res.code,
+             "Typed platform boot failed: code=%u domain=%u detail=%s\n",
+             (unsigned int)res.code,
              (unsigned int)res.domain,
              os_platform_last_boot_error());
       PANIC();
@@ -50,8 +50,8 @@ void board_late_initialize(void)
   if (res.code != OS_OK)
     {
       syslog(LOG_ERR,
-             "Typed console handoff failed: code=%lu domain=%u\n",
-             (unsigned long)res.code, (unsigned int)res.domain);
+             "Typed console handoff failed: code=%u domain=%u\n",
+             (unsigned int)res.code, (unsigned int)res.domain);
       PANIC();
     }
 #endif
