@@ -25,19 +25,21 @@ public sealed class IcsStm32H723ZgBoardB : DerivedBoard<IcsStm32H723ZgBoard>
                 "spi4", H723, ClockPlan, H723.SPI4,
                 sck: H723.PE2, miso: H723.PE5, mosi: H723.PE6,
                 maxHz: 20_000_000,
-                useDma: true, rxDma: H723.DMA1.Stream4, txDma: H723.DMA1.Stream5);
+                transport: TransportMode.Dma, rxDma: H723.DMA1.Stream4, txDma: H723.DMA1.Stream5);
 
             return
             [
                 Stm32H7Uart.Create(
                     "uart0", H723, ClockPlan, H723.USART1, tx: H723.PA9, rx: H723.PA10,
                     line: UartFamily.Line(115200), rxMode: UartRx.Raw(),
-                    useDma: true, rxDma: H723.DMA1.Stream0, txDma: H723.DMA1.Stream1),
+                    txTransport: TransportMode.Dma, rxTransport: TransportMode.Dma,
+                    rxDma: H723.DMA1.Stream0, txDma: H723.DMA1.Stream1),
 
                 Stm32H7Uart.Create(
                     "uart1", H723, ClockPlan, H723.USART2, tx: H723.PD5, rx: H723.PA3,
                     line: UartFamily.Line(115200), rxMode: UartRx.Raw(),
-                    useDma: true, rxDma: H723.DMA1.Stream2, txDma: H723.DMA1.Stream3),
+                    txTransport: TransportMode.Dma, rxTransport: TransportMode.Dma,
+                    rxDma: H723.DMA1.Stream2, txDma: H723.DMA1.Stream3),
 
                 spi4,
 

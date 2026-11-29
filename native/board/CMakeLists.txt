@@ -1,12 +1,6 @@
-set(_board_src "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_sources(board PRIVATE
-  "${_board_src}/board_init.c")
-set_source_files_properties("${_board_src}/board_init.c"
-  TARGET_DIRECTORY board PROPERTIES
-  COMPILE_OPTIONS "-Wall;-Wextra;-Werror")
-
+get_filename_component(_board_native_dir "${CMAKE_CURRENT_LIST_DIR}" DIRECTORY)
 target_include_directories(board PRIVATE
-  "${CMAKE_CURRENT_LIST_DIR}/../include")
+  "${_board_native_dir}/include")
 
 if(NOT IS_ABSOLUTE "${NUTTX_MODULE_LINKER_SCRIPT}" OR
    NOT EXISTS "${NUTTX_MODULE_LINKER_SCRIPT}")

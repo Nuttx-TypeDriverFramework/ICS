@@ -54,13 +54,15 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         Stm32H7Uart.Create(
             "uart0", H723, ClockPlan, H723.USART1, tx: H723.PA9, rx: H723.PA10,
             line: UartFamily.Line(115200), rxMode: UartRx.Raw(),
-            useDma: true, rxDma: H723.DMA1.Stream0, txDma: H723.DMA1.Stream1),
+            txTransport: TransportMode.Dma, rxTransport: TransportMode.Dma,
+            rxDma: H723.DMA1.Stream0, txDma: H723.DMA1.Stream1),
 
         // V1.3 schematic header H3 auxiliary UART (USART2: PD5 TX / PA3 RX) -> circular DMA1 S2/S3.
         Stm32H7Uart.Create(
             "uart1", H723, ClockPlan, H723.USART2, tx: H723.PD5, rx: H723.PA3,
             line: UartFamily.Line(115200), rxMode: UartRx.Raw(),
-            useDma: true, rxDma: H723.DMA1.Stream2, txDma: H723.DMA1.Stream3),
+            txTransport: TransportMode.Dma, rxTransport: TransportMode.Dma,
+            rxDma: H723.DMA1.Stream2, txDma: H723.DMA1.Stream3),
     ];
 
     public override Aliases Aliases => new()
@@ -77,7 +79,7 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         Baseline = "configs/nsh/defconfig",
         AlsoSupport =
         [
-            Stm32H7Spi.Support(maxDevices: 1, useDma: true),
+            Stm32H7Spi.Support(maxDevices: 1, transport: TransportMode.Dma),
             W25qxx.Support(maxDevices: 1)
         ],
         OptionalAliases =
