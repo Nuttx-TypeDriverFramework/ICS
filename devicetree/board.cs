@@ -18,6 +18,10 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         Pll1M = 4,
         Pll1N = 275,
         Pll1P = 1,
+        Pll2M = 4,
+        Pll2N = 200,
+        Pll2R = 2,
+        SdmmcSource = SdmmcClockSource.Pll2R,
         SystemSource = SystemClockSource.Pll1P,
         CpuDivider = 1,
         AhbDivider = 2,
@@ -63,12 +67,26 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
             line: UartFamily.Line(115200), rxMode: UartRx.Raw(),
             txTransport: TransportMode.Dma, rxTransport: TransportMode.Dma,
             rxDma: H723.DMA1.Stream2, txDma: H723.DMA1.Stream3),
+
+        // V1.3 schematic CARD1 (TF-15x15 microSD slot) -> SDMMC2 4-bit IDMA + /dev/sd0 VFS block node.
+        // Fixed 3.3V supply without external 1.8V transceiver: 3.3V High-Speed ceiling 50 MHz.
+        Stm32H7Sdmmc.Create4Bit(
+            "sd0", H723, ClockPlan, H723.SDMMC2,
+            ck: H723.PD6, cmd: H723.PA0,
+            d0: H723.PB14, d1: H723.PB15, d2: H723.PG11, d3: H723.PG12,
+            cd: H723.PD12, cdActiveLow: true,
+            maxHz: 50_000_000u,
+            media: SdmmcMediaPolicy.SdOnly,
+            transport: TransportMode.Dma,
+            bounceSectors: 8u,
+            vfsPath: "/dev/sd0"),
     ];
 
     public override Aliases Aliases => new()
     {
         ["debug"] = "uart0",
-        ["modbus"] = "uart1"
+        ["modbus"] = "uart1",
+        ["sdcard"] = "sd0"
     };
 
     public override Chosen Chosen => new() { Console = "uart0" };

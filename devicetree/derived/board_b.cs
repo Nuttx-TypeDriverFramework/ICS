@@ -41,6 +41,8 @@ public sealed class IcsStm32H723ZgBoardB : DerivedBoard<IcsStm32H723ZgBoard>
                     txTransport: TransportMode.Dma, rxTransport: TransportMode.Dma,
                     rxDma: H723.DMA1.Stream2, txDma: H723.DMA1.Stream3),
 
+                Base.Device("sd0"),
+
                 spi4,
 
                 W25qxx.Create("flash0", spi4, cs: H723.PE4, maxHz: 20_000_000)
@@ -52,6 +54,7 @@ public sealed class IcsStm32H723ZgBoardB : DerivedBoard<IcsStm32H723ZgBoard>
     {
         ["debug"] = "uart1",
         ["modbus"] = "uart0",
+        ["sdcard"] = "sd0",
         ["storage"] = "flash0"
     };
 
