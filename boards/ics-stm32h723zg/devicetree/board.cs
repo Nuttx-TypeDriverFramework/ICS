@@ -68,7 +68,7 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
                 "usb0", H723, ClockPlan, H723.USB1_OTG_HS,
                 dm: H723.PA11, dp: H723.PA12,
                 vbusSensing: false,
-                transport: TransportMode.Irq,
+                transport: TransportMode.Dma,
                 identity: new UsbDeviceIdentity(
                     VendorId: 0x1209,
                     ProductId: 0x7230,
@@ -135,7 +135,7 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
                     vendorStr: "ICS     ",
                     productStr: "SD Card Reader  ",
                     revisionStr: "1.00",
-                    ioBufSectors: 8)
+                    ioBufSectors: 64)
             ];
         }
     }
@@ -167,7 +167,7 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         Capacity =
         [
             UsbSerialFamily.Max(devices: 1, storageBytes: 3072),
-            UsbMscFamily.Max(devices: 1, storageBytes: 4608)
+            UsbMscFamily.Max(devices: 1, storageBytes: 33280)
         ],
         // USB aliases are optional so derived boards without USB (e.g. derived/board_b.cs) share the firmware.
         OptionalAliases =
