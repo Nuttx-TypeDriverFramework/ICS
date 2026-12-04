@@ -23,6 +23,7 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         Pll2N = 200,
         Pll2R = 2,
         SdmmcSource = SdmmcClockSource.Pll2R,
+        FmcSource = FmcClockSource.D1Hclk,
 
         // ICS V1.3 (Embedded FS Device, no LSE): HSI48 + automatic CRS USB1 SOF sync,
         // leaving PLL3 completely free for LTDC / SAI / SPI peripherals.
@@ -41,21 +42,15 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
     public override IChip Chip => H723;
     public override IClockPlan Clock => ClockPlan;
 
-    // V1.3 C# NativeAOT hardware carries 64 MB OCTOSPI1 NOR XIP (0x90000000),
-    // 32 MB U9 W9825G6KH-6I on FMC SDRAM Bank 1 (RAM_SDNE0 -> 0xC0000000), and
-    // 32 MB U2 footprint on FMC SDRAM Bank 2 (RAM_SDNE1 -> 0xD0000000).
-    // D2 DMA1/DMA2 bounce cleanly via AXI SRAM.
+    // V1.3 C# NativeAOT hardware carries 64 MB OCTOSPI1 NOR XIP (0x90000000).
+    // Populated U9 (32 MB W9825G6KH-6I on FMC SDRAM Bank 1, 0xC0000000) is declared
+    // below as sdram0 and automatically contributes its FMC_SDRAM1 memory window;
+    // U2 (Bank 2) is DNP on V1.3.
     public override IReadOnlyList<MemoryWindow> ExternalMemoryWindows =>
     [
         new("OCTOSPI1",   0x90000000UL, 0x90000000UL, 64UL * 1024UL * 1024UL,
             1UL << (int)PartSelection.MdmaMasterId, MemoryAccess.ReadExecute,
             CachePolicy.WriteThrough, H723.CacheLineBytes),
-        new("FMC_SDRAM1", 0xC0000000UL, 0xC0000000UL, 32UL * 1024UL * 1024UL,
-            1UL << (int)PartSelection.MdmaMasterId, MemoryAccess.ReadWriteExecute,
-            CachePolicy.WriteBack, H723.CacheLineBytes),
-        new("FMC_SDRAM2", 0xD0000000UL, 0xD0000000UL, 32UL * 1024UL * 1024UL,
-            1UL << (int)PartSelection.MdmaMasterId, MemoryAccess.ReadWriteExecute,
-            CachePolicy.WriteBack, H723.CacheLineBytes),
     ];
 
     public override IEnumerable<IDeviceNode> Devices
@@ -81,6 +76,36 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
 
             return
             [
+                // V1.3 schematic U9 (W9825G6KH-6I, 32 MB 16-bit SDRAM on FMC Bank 1 @ 100 MHz SDCLK = PLL2R 200 MHz / 2).
+                // RAM_D8/D9 are wired to PA4/PA5; RAM_SDNE0/RAM_SDCKE0 are wired to PC2_C/PC3_C analog-switch pads.
+                Stm32H7FmcSdram.Create16Bit(
+                    "sdram0", H723, ClockPlan, H723.FMC,
+                    bank: FmcSdramBank.Bank1,
+                    address:
+                    [
+                        H723.PF0,  H723.PF1,  H723.PF2,  H723.PF3,  H723.PF4,  H723.PF5,
+                        H723.PF12, H723.PF13, H723.PF14, H723.PF15, H723.PG0,  H723.PG1,
+                        H723.PG2
+                    ],
+                    bankAddress: [H723.PG4, H723.PG5],
+                    data:
+                    [
+                        H723.PD14, H723.PD15, H723.PD0,  H723.PD1,
+                        H723.PE7,  H723.PE8,  H723.PE9,  H723.PE10,
+                        H723.PA4,  H723.PA5,  H723.PE13, H723.PE14,
+                        H723.PE15, H723.PD8,  H723.PD9,  H723.PD10
+                    ],
+                    byteMasks: [H723.PE0, H723.PE1],
+                    sdclk: H723.PG8, sdcke: H723.PC3_C, sdne: H723.PC2_C,
+                    sdnras: H723.PF11, sdncas: H723.PG15, sdnwe: H723.PC0,
+                    columnBits: 9, rowBits: 13, internalBanks: 4,
+                    timing: new FmcSdramTiming(
+                        LoadToActive: 2, ExitSelfRefresh: 8, SelfRefresh: 5,
+                        RowCycle: 7, WriteRecovery: 3, RpDelay: 2, RcdDelay: 2),
+                    sdClockDivider: 3, casLatency: 3, readBurst: true, readPipeDelay: 1,
+                    refreshPeriodMs: 64, autoRefreshNum: 8,
+                    cachePolicy: CachePolicy.WriteBack, allowExecute: false, addToHeap: true),
+
                 // V1.3 schematic CN1 J-Link VCOM (Pin 17 PA9 TX / Pin 5 PA10 RX) -> circular DMA1 S0/S1.
                 Stm32H7Uart.Create(
                     "uart0", H723, ClockPlan, H723.USART1, tx: H723.PA9, rx: H723.PA10,
