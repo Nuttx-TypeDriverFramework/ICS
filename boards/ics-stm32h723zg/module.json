@@ -16,6 +16,11 @@
       "target": "NuttxModule::WinbondW25qxx",
       "package": "WinbondW25qxx",
       "version": "1.0.0"
+    },
+    {
+      "target": "NuttxModule::MotorcommYt8512h",
+      "package": "MotorcommYt8512h",
+      "version": "1.0.0"
     }
   ],
   "deviceTreeAuthor": "devicetree/board.cs",

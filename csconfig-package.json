@@ -16,6 +16,10 @@
         "NuttxModule::WinbondW25qxx": {
           "package": "Winbond",
           "id": "w25qxx"
+        },
+        "NuttxModule::MotorcommYt8512h": {
+          "package": "Motorcomm",
+          "id": "yt8512h"
         }
       }
     }

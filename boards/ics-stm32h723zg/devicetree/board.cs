@@ -1,6 +1,7 @@
 using CSConfig.Hardware;
 using CSConfig.NuttX.Families;
 using CSConfig.NuttX.Families.Usb;
+using Motorcomm.Devices.Yt8512h;
 using ST.STM32.STM32H7;
 using ST.STM32.STM32H7.Host;
 using ST.STM32.STM32H7.STM32H723;
@@ -21,9 +22,15 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         Pll1P = 1,
         Pll2M = 4,
         Pll2N = 200,
+        Pll2P = 8,
+        Pll2Q = 5,
         Pll2R = 2,
         SdmmcSource = SdmmcClockSource.Pll2R,
+        AdcSource = AdcClockSource.Pll2P,
+        FdcanSource = FdcanClockSource.Pll2Q,
         FmcSource = FmcClockSource.D1Hclk,
+        OspiSource = OspiClockSource.Pll2R,
+        I2c1235Source = I2c1235ClockSource.Hsi,
 
         // ICS V1.3 (Embedded FS Device, no LSE): HSI48 + automatic CRS USB1 SOF sync,
         // leaving PLL3 completely free for LTDC / SAI / SPI peripherals.
@@ -42,16 +49,10 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
     public override IChip Chip => H723;
     public override IClockPlan Clock => ClockPlan;
 
-    // V1.3 C# NativeAOT hardware carries 64 MB OCTOSPI1 NOR XIP (0x90000000).
-    // Populated U9 (32 MB W9825G6KH-6I on FMC SDRAM Bank 1, 0xC0000000) is declared
-    // below as sdram0 and automatically contributes its FMC_SDRAM1 memory window;
-    // U2 (Bank 2) is DNP on V1.3.
-    public override IReadOnlyList<MemoryWindow> ExternalMemoryWindows =>
-    [
-        new("OCTOSPI1",   0x90000000UL, 0x90000000UL, 64UL * 1024UL * 1024UL,
-            1UL << (int)PartSelection.MdmaMasterId, MemoryAccess.ReadExecute,
-            CachePolicy.WriteThrough, H723.CacheLineBytes),
-    ];
+    // External memory windows (FMC_SDRAM1 0xC0000000 32 MB and OCTOSPI1 0x90000000 64 MB)
+    // are automatically contributed by sdram0 and ospi0 via IMemoryWindowContributor.
+    // SDRAM heap partitioning is purely a runtime policy (Path B: os_dma_register_heap).
+    // U2 (FMC Bank 2) is DNP on V1.3.
 
     public override IEnumerable<IDeviceNode> Devices
     {
@@ -73,6 +74,51 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
                     DefaultSerial: "ICS-H723-000000",
                     MaxPowerMa: 250,
                     SelfPowered: true));
+
+            var tim3 = Stm32H7Tim.Create(
+                "tim3", H723, ClockPlan, H723.TIM3,
+                periodNs: PwmFamily.FreqHz(20_000),
+                periodPolicy: PwmPeriodPolicy.Fixed);
+
+            var tim4 = Stm32H7Tim.Create(
+                "tim4", H723, ClockPlan, H723.TIM4,
+                periodNs: PwmFamily.FreqHz(1_000),
+                periodPolicy: PwmPeriodPolicy.Mutable);
+
+            var adc3 = Stm32H7Adc.Create(
+                "adc3", H723, ClockPlan, H723.ADC3,
+                resolution: AdcResolution.Bits12,
+                vref: AdcVref.External(3300),
+                transport: TransportMode.Dma,
+                dma: H723.BDMA.Channel0);
+
+            var tim6 = Stm32H7Tim.CreateTrigger(
+                "tim6", H723, ClockPlan, H723.TIM6,
+                sampleHz: 20_000);
+
+            // V1.3 schematic U7.21 RMII1_RST_ETH (PF10, active-low, released = physical HIGH with zero boot glitch).
+            var phyRst = Stm32H7Gpio.ResetPin(
+                "phy_rst", H723, H723.PF10, activeLow: true, assertedInitially: false);
+
+            // V1.3 schematic U7 YT8512H 100M RMII Ethernet MAC (D2_SRAM 32B descriptor rings: 8 RX + 4 TX = 18,816 B).
+            var eth0 = Stm32H7Eth.CreateRmii(
+                "eth0", H723, ClockPlan, H723.ETH,
+                mdc: H723.PC1, mdio: H723.PA2,
+                refClk: H723.PA1, crsDv: H723.PA7,
+                rxd0: H723.PC4, rxd1: H723.PC5,
+                txEn: H723.PB11, txd0: H723.PG13, txd1: H723.PG14,
+                rxDescriptors: 8, txDescriptors: 4,
+                macAddress: null,
+                netifPrefix: "eth",
+                nvicPriority: 9);
+
+            // Chip-independent Motorcomm YT8512H PHY (PHYADDR=1, Stage 40 reset + PHYID=0x00000128 -> attach eth0).
+            var phy0 = Yt8512h.Create(
+                "phy0", parent: eth0,
+                phyAddress: 1,
+                resetPin: phyRst,
+                autoNegotiate: true,
+                pollIntervalMs: 500);
 
             return
             [
@@ -104,7 +150,20 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
                         RowCycle: 7, WriteRecovery: 3, RpDelay: 2, RcdDelay: 2),
                     sdClockDivider: 3, casLatency: 3, readBurst: true, readPipeDelay: 1,
                     refreshPeriodMs: 64, autoRefreshNum: 8,
-                    cachePolicy: CachePolicy.WriteBack, allowExecute: false, addToHeap: true),
+                    cachePolicy: CachePolicy.WriteBack, allowExecute: true),
+
+                // V1.3 schematic U13 W25Q512JVEIQ (64 MB Quad-SPI NOR Flash @ 100 MHz = PLL2R 200 MHz / 2).
+                // Automatically contributes the OCTOSPI1 (0x90000000, 64 MB) memory window via IMemoryWindowContributor.
+                Stm32H7OspiFlash.CreateQuad(
+                    "ospi0", H723, ClockPlan, H723.OCTOSPI1,
+                    ncs: H723.PG6, clk: H723.PB2,
+                    io0: H723.PF8, io1: H723.PF9, io2: H723.PF7, io3: H723.PF6,
+                    profile: OspiNorProfile.W25Q512JV,
+                    maxHz: 100_000_000,
+                    sampleShiftingHalfCycle: true,
+                    allowXipExecute: true,
+                    transport: TransportMode.Irq,
+                    nvicPriority: 10),
 
                 // V1.3 schematic CN1 J-Link VCOM (Pin 17 PA9 TX / Pin 5 PA10 RX) -> circular DMA1 S0/S1.
                 Stm32H7Uart.Create(
@@ -160,7 +219,101 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
                     vendorStr: "ICS     ",
                     productStr: "SD Card Reader  ",
                     revisionStr: "1.00",
-                    ioBufSectors: 64)
+                    ioBufSectors: 64),
+
+                // V1.3 schematic board LEDs (LED2/3/4 on PE3/PE4/PE5, high-active) and button (SW2 on PE2, active-low + EXTI2).
+                Stm32H7Gpio.Led("led0", H723, H723.PE3, activeLow: false, initialOn: false),
+                Stm32H7Gpio.Led("led1", H723, H723.PE4, activeLow: false, initialOn: false),
+                Stm32H7Gpio.Led("led2", H723, H723.PE5, activeLow: false, initialOn: false),
+                Stm32H7Gpio.Button("key0", H723, H723.PE2,
+                    activeLow: true, pull: GpioPull.Up, enableIrq: true, debounceMs: 20, irqPriority: 10),
+
+                // V1.3 schematic U7.21 RMII1_RST_ETH (PF10) + RMII ETH MAC (eth0) + YT8512H PHY (phy0).
+                phyRst,
+                eth0,
+                phy0,
+
+                // V1.3 schematic Header H1.5 (PE6) / H1.6 (PE11) interference-free GPIO loopback pair (EXTI11).
+                Stm32H7Gpio.Output("gpio_out0", H723, H723.PE6, drive: GpioDrive.PushPull, activeLow: false, initialActive: false),
+                Stm32H7Gpio.Input("gpio_in0", H723, H723.PE11,
+                    activeLow: false, pull: GpioPull.Down, enableIrq: true, debounceMs: 0, irqPriority: 10),
+
+                // V1.3 schematic Header H1.9 (PA8 SCL) / H4.4 (PC9 SDA) -> I2C3 @ 400 kHz Fast Mode + DMA1 S4/S5.
+                Stm32H7I2c.Create(
+                    "i2c3", H723, ClockPlan, H723.I2C3,
+                    scl: H723.PA8, sda: H723.PC9,
+                    speedHz: 400_000,
+                    pullUp: I2cPullUp.External,
+                    riseTimeNs: 100, fallTimeNs: 20,
+                    transport: TransportMode.Dma,
+                    rxDma: H723.DMA1.Stream4, txDma: H723.DMA1.Stream5,
+                    autoRecover: true),
+
+                // V1.3 schematic Header H4.1 (PC6, TIM3_CH1) & H4.2 (PC7, TIM3_CH2) -> shared fixed-frequency 20 kHz TIM3 host.
+                tim3,
+                Stm32H7Pwm.Create(
+                    "pwm0", parent: tim3, channel: TimChannel.Ch1, pin: H723.PC6,
+                    polarity: PwmPolarity.ActiveHigh, idleLevel: PwmIdleLevel.Low),
+                Stm32H7Pwm.Create(
+                    "pwm1", parent: tim3, channel: TimChannel.Ch2, pin: H723.PC7,
+                    polarity: PwmPolarity.ActiveHigh, idleLevel: PwmIdleLevel.Low),
+
+                // V1.3 schematic Header H5.6 (PD13, TIM4_CH2) -> exclusive mutable-frequency 1 kHz TIM4 host.
+                tim4,
+                Stm32H7Pwm.Create(
+                    "pwm2", parent: tim4, channel: TimChannel.Ch2, pin: H723.PD13,
+                    polarity: PwmPolarity.ActiveHigh, idleLevel: PwmIdleLevel.Low),
+
+                // On-chip ADC3 (12-bit D3 domain, f_ADC = 25 MHz) internal diagnostic channels (zero external pins).
+                adc3,
+                Stm32H7AdcChannel.Internal("ain_vrefint", parent: adc3, AdcInternalInput.VrefInt, minSampleNs: 5_000),
+                Stm32H7AdcChannel.Internal("ain_chip_temp", parent: adc3, AdcInternalInput.TempSensor, minSampleNs: 10_000),
+                Stm32H7AdcChannel.Internal("ain_vbat_div4", parent: adc3, AdcInternalInput.VbatDiv4, minSampleNs: 10_000),
+
+                // V1.3 schematic Header PA6 (ADC1_INP3) + PB1 (ADC1_INP5) -> 16-bit 20 kHz TIM6_TRGO + DMA1.S6 circular stream.
+                tim6,
+                Stm32H7AdcStream.Create(
+                    "adc1_wave", H723, ClockPlan, H723.ADC1,
+                    resolution: AdcResolution.Bits16,
+                    vref: AdcVref.External(3300),
+                    trigger: AdcTrigger.TimTrgo(tim6),
+                    dma: H723.DMA1.Stream6,
+                    ringFrames: 256,
+                    channels:
+                    [
+                        AdcStreamChannel.SingleEnded(H723.PA6, minSampleNs: 300),
+                        AdcStreamChannel.SingleEnded(H723.PB1, minSampleNs: 300)
+                    ]),
+
+                // V1.3 schematic U11/U12 dual CAN-FD transceivers (FDCAN1 PB9/PB8, FDCAN2 PB13/PB12 @ 80 MHz PLL2Q).
+                // Shared 10 KB Message RAM auto-layout: can0 [0..927], can1 [928..1855] (1856 / 2559 words).
+                Stm32H7Fdcan.Create(
+                    "can0", H723, ClockPlan, H723.FDCAN1,
+                    tx: H723.PB9, rx: H723.PB8,
+                    nominalBps: 500_000, dataBps: 2_000_000,
+                    nominalSamplePointPermille: 800, dataSamplePointPermille: 750,
+                    maxPayloadBytes: 64,
+                    stdFilters: 32, extFilters: 16,
+                    hwRxFifo0Depth: 32, hwTxFifoDepth: 16,
+                    swRxRingFrames: 64,
+                    mode: CanMode.Normal,
+                    txMode: CanTxMode.Fifo,
+                    isoMode: true,
+                    nvicPriority: 8),
+
+                Stm32H7Fdcan.Create(
+                    "can1", H723, ClockPlan, H723.FDCAN2,
+                    tx: H723.PB13, rx: H723.PB12,
+                    nominalBps: 500_000, dataBps: 2_000_000,
+                    nominalSamplePointPermille: 800, dataSamplePointPermille: 750,
+                    maxPayloadBytes: 64,
+                    stdFilters: 32, extFilters: 16,
+                    hwRxFifo0Depth: 32, hwTxFifoDepth: 16,
+                    swRxRingFrames: 64,
+                    mode: CanMode.Normal,
+                    txMode: CanTxMode.Fifo,
+                    isoMode: true,
+                    nvicPriority: 8)
             ];
         }
     }
@@ -174,14 +327,33 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         ["usb_cdc0"] = "usb_cdc0",
         ["usb_bulk0"] = "usb_bulk0",
         ["usb_net0"] = "usb_net0",
-        ["usb_msc0"] = "usb_msc0"
+        ["usb_msc0"] = "usb_msc0",
+        ["led0"] = "led0",
+        ["led1"] = "led1",
+        ["led2"] = "led2",
+        ["key0"] = "key0",
+        ["phy_rst"] = "phy_rst",
+        ["gpio_out0"] = "gpio_out0",
+        ["gpio_in0"] = "gpio_in0",
+        ["i2c3"] = "i2c3",
+        ["pwm0"] = "pwm0",
+        ["pwm1"] = "pwm1",
+        ["pwm2"] = "pwm2",
+        ["vrefint"] = "ain_vrefint",
+        ["chip_temp"] = "ain_chip_temp",
+        ["vbat_div4"] = "ain_vbat_div4",
+        ["wave_in"] = "adc1_wave",
+        ["can0"] = "can0",
+        ["can1"] = "can1",
+        ["eth0"] = "eth0",
+        ["ospi0"] = "ospi0"
     };
 
     public override Chosen Chosen => new() { Console = "uart0" };
 
     public override FirmwareDecl Firmware => new()
     {
-        Dtb = DtbPartition.Flash(address: 0x080E0000, size: 32 * 1024),
+        Dtb = DtbPartition.Flash(address: 0x080E0000, size: 64 * 1024),
         Baseline = "configs/nsh/defconfig",
         AlsoSupport =
         [
@@ -194,7 +366,7 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
             UsbSerialFamily.Max(devices: 1, storageBytes: 3072),
             UsbMscFamily.Max(devices: 1, storageBytes: 33280)
         ],
-        // USB aliases are optional so derived boards without USB (e.g. derived/board_b.cs) share the firmware.
+        // USB & GPIO aliases are optional so derived boards (e.g. derived/board_b.cs reusing PE2/PE4/PE5/PE6 for SPI4+W25Qxx) share the firmware.
         OptionalAliases =
         [
             ("storage", MtdFamily.Ref),
@@ -202,7 +374,26 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
             ("usb_cdc0", UsbSerialFamily.Ref),
             ("usb_bulk0", UsbBulkFamily.Ref),
             ("usb_net0", UsbNetFamily.Ref),
-            ("usb_msc0", UsbMscFamily.Ref)
+            ("usb_msc0", UsbMscFamily.Ref),
+            ("led0", GpioFamily.Ref),
+            ("led1", GpioFamily.Ref),
+            ("led2", GpioFamily.Ref),
+            ("key0", GpioFamily.Ref),
+            ("phy_rst", GpioFamily.Ref),
+            ("gpio_out0", GpioFamily.Ref),
+            ("gpio_in0", GpioFamily.Ref),
+            ("i2c3", I2cFamily.Ref),
+            ("pwm0", PwmFamily.Ref),
+            ("pwm1", PwmFamily.Ref),
+            ("pwm2", PwmFamily.Ref),
+            ("vrefint", AdcFamily.Ref),
+            ("chip_temp", AdcFamily.Ref),
+            ("vbat_div4", AdcFamily.Ref),
+            ("wave_in", AdcStreamFamily.Ref),
+            ("can0", CanFamily.Ref),
+            ("can1", CanFamily.Ref),
+            ("eth0", EthFamily.Ref),
+            ("ospi0", MtdFamily.Ref)
         ]
     };
 }
