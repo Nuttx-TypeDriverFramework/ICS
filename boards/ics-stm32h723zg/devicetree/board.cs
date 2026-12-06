@@ -122,7 +122,7 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
 
             return
             [
-                // V1.3 schematic U9 (W9825G6KH-6I, 32 MB 16-bit SDRAM on FMC Bank 1 @ 100 MHz SDCLK = PLL2R 200 MHz / 2).
+                // V1.3 schematic U9 (W9825G6KH-6I, 32 MB 16-bit SDRAM on FMC Bank 1 @ 91.67 MHz SDCLK = D1Hclk 275 MHz / 3).
                 // RAM_D8/D9 are wired to PA4/PA5; RAM_SDNE0/RAM_SDCKE0 are wired to PC2_C/PC3_C analog-switch pads.
                 Stm32H7FmcSdram.Create16Bit(
                     "sdram0", H723, ClockPlan, H723.FMC,
@@ -158,7 +158,7 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
                     "ospi0", H723, ClockPlan, H723.OCTOSPI1,
                     ncs: H723.PG6, clk: H723.PB2,
                     io0: H723.PF8, io1: H723.PF9, io2: H723.PF7, io3: H723.PF6,
-                    profile: OspiNorProfile.W25Q512JV,
+                    profile: ToOspiNorProfile(W25qxxNorSpec.W25Q512JV),
                     maxHz: 100_000_000,
                     sampleShiftingHalfCycle: true,
                     allowXipExecute: true,
@@ -395,4 +395,19 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
             ("ospi0", MtdFamily.Ref)
         ]
     };
+
+    private static OspiNorProfile ToOspiNorProfile(W25qxxNorSpec spec) => new(
+        Name: spec.Name,
+        ExpectedJedecId: spec.ExpectedJedecId,
+        TotalBytes: spec.TotalBytes,
+        EraseSize: spec.EraseSize,
+        BlockEraseSize: spec.BlockEraseSize,
+        PageSize: spec.PageSize,
+        QuadReadCmd: spec.QuadReadCmd,
+        QuadReadDummy: spec.QuadReadDummy,
+        QuadProgCmd: spec.QuadProgCmd,
+        SectorEraseCmd: spec.SectorEraseCmd,
+        BlockEraseCmd: spec.BlockEraseCmd,
+        VolatileQeWrite: spec.VolatileQeWrite,
+        MaxHz: spec.MaxHz);
 }
