@@ -1,0 +1,7 @@
+{
+  "id": "ICS.stm32h743xi",
+  "kind": "board",
+  "depends": [
+    "ST.stm32h7"
+  ]
+}

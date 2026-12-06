@@ -1,30 +1,9 @@
 {
-  "formatVersion": 1,
-  "target": "NuttxModule::IcsH723Board",
-  "kind": "BOARD",
-  "version": "1.0.0",
-  "sdkAbi": 1,
-  "sourceDir": ".",
-  "nativeTarget": "IcsH723Board::Native",
+  "id": "ICS.stm32h723zg",
+  "kind": "board",
   "depends": [
-    {
-      "target": "NuttxModule::Stm32H7Soc",
-      "package": "Stm32H7Soc",
-      "version": "1.0.0"
-    },
-    {
-      "target": "NuttxModule::WinbondW25qxx",
-      "package": "WinbondW25qxx",
-      "version": "1.0.0"
-    },
-    {
-      "target": "NuttxModule::MotorcommYt8512h",
-      "package": "MotorcommYt8512h",
-      "version": "1.0.0"
-    }
-  ],
-  "deviceTreeAuthor": "devicetree/board.cs",
-  "boardConfigRoot": "configs",
-  "linkerScript": "native/scripts/flash.ld",
-  "toolchainFile": "toolchains/arm-gnu.cmake"
+    "ST.stm32h7",
+    "Winbond.w25qxx",
+    "Motorcomm.yt8512h"
+  ]
 }

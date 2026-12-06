@@ -354,7 +354,6 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
     public override FirmwareDecl Firmware => new()
     {
         Dtb = DtbPartition.Flash(address: 0x080E0000, size: 64 * 1024),
-        Baseline = "configs/nsh/defconfig",
         AlsoSupport =
         [
             Stm32H7Spi.Support(maxDevices: 1, transport: TransportMode.Dma),
