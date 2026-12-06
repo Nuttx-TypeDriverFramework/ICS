@@ -165,6 +165,9 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
                     transport: TransportMode.Irq,
                     nvicPriority: 10),
 
+                // Stage 30: On-chip DMA2D (Chrom-ART v2) headless 2D raster accelerator (HCLK3 275 MHz, AXI INI5 QoS=0).
+                Stm32H7Dma2d.Create("gfx0", H723, H723.DMA2D),
+
                 // V1.3 schematic CN1 J-Link VCOM (Pin 17 PA9 TX / Pin 5 PA10 RX) -> circular DMA1 S0/S1.
                 Stm32H7Uart.Create(
                     "uart0", H723, ClockPlan, H723.USART1, tx: H723.PA9, rx: H723.PA10,
@@ -346,7 +349,8 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         ["can0"] = "can0",
         ["can1"] = "can1",
         ["eth0"] = "eth0",
-        ["ospi0"] = "ospi0"
+        ["ospi0"] = "ospi0",
+        ["gfx2d"] = "gfx0"
     };
 
     public override Chosen Chosen => new() { Console = "uart0" };
@@ -392,7 +396,8 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
             ("can0", CanFamily.Ref),
             ("can1", CanFamily.Ref),
             ("eth0", EthFamily.Ref),
-            ("ospi0", MtdFamily.Ref)
+            ("ospi0", MtdFamily.Ref),
+            ("gfx2d", Gfx2dFamily.Ref)
         ]
     };
 

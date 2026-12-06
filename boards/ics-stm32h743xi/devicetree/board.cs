@@ -181,6 +181,9 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
                     resetPin: null,
                     nvicPriority: 10),
 
+                // Stage 30: On-chip DMA2D (Chrom-ART v2) 2D raster accelerator (HCLK3 240 MHz, AXI INI5 QoS=0).
+                Stm32H7Dma2d.Create("gfx0", H743, H743.DMA2D),
+
                 // Stage 20: Board RGB LEDs (common-anode: LED0=PA3 green, LED1=PB1 blue, active-low)
                 // and tactile buttons (KEY0=PA8, WKUP=PA2, active-low with pull-up + EXTI).
                 Stm32H7Gpio.Led("led0", H743, H743.PA3, activeLow: true, initialOn: false),
@@ -246,6 +249,7 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
     {
         ["debug"] = "uart0",
         ["display"] = "lcd0",
+        ["gfx2d"] = "gfx0",
         ["bl0"] = "bl0",
         ["led0"] = "led0",
         ["led1"] = "led1",
@@ -269,6 +273,7 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
         OptionalAliases =
         [
             ("display", DisplayFamily.Ref),
+            ("gfx2d", Gfx2dFamily.Ref),
             ("bl0", PwmFamily.Ref),
             ("led0", GpioFamily.Ref),
             ("led1", GpioFamily.Ref),
