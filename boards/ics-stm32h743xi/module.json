@@ -3,6 +3,6 @@
   "kind": "board",
   "depends": [
     "ST.stm32h7",
-    "FocalTech.ft5446u"
+    "Goodix.gt9xx"
   ]
 }

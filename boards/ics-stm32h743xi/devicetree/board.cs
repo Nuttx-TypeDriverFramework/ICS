@@ -1,7 +1,7 @@
 using CSConfig.Hardware;
 using CSConfig.NuttX.Families;
 using CSConfig.NuttX.Families.Usb;
-using FocalTech.Devices.Ft5446u;
+using Goodix.Devices.Gt9xx;
 using ST.STM32.STM32H7;
 using ST.STM32.STM32H7.Host;
 using ST.STM32.STM32H7.STM32H743;
@@ -122,14 +122,14 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
                 // Stage 30: On-chip hardware JPEG codec (MDMA Ch0/Ch1 & 32 KB AXI ping-pong auto-derived).
                 new Jpeg("jpeg0", H743.JPEG),
 
-                // Stage 30/40: I2C2 (400 kHz, DMA1 S2/S3) -> FT5446U 5-point CTP; I2C4 (400 kHz, IRQ) -> EEPROM.
+                // Stage 30/40: I2C2 (400 kHz, DMA1 S2/S3) -> Goodix GT9xx 5-point CTP; I2C4 (400 kHz, IRQ) -> EEPROM.
                 new I2c("i2c2", H743.I2C2)
                 {
                     Scl = H743.PB10, Sda = H743.PB11, SpeedHz = 400_000,
                     Transfer = Io.Dma(rx: H743.DMA1.Stream2, tx: H743.DMA1.Stream3),
                     Devices =
                     [
-                        new Ft5446u("touch0")
+                        new Gt9xx("touch0")
                         {
                             Width = 1024, Height = 600,
                             IntPin = tpInt,
