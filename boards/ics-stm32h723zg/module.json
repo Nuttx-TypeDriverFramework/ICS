@@ -3,7 +3,7 @@
   "kind": "board",
   "depends": [
     "ST.stm32h7",
-    "Winbond.w25qxx",
-    "Motorcomm.yt8512h"
+    "Memory.w25qxx",
+    "Network.yt8512h"
   ]
 }

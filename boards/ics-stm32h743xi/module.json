@@ -3,7 +3,8 @@
   "kind": "board",
   "depends": [
     "ST.stm32h7",
-    "Winbond.w25qxx",
+    "Memory.w25qxx",
+    "Memory.at24cxx",
     "Panels.presets",
     "Panels.gt9xx"
   ]

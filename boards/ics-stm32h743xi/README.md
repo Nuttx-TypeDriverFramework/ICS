@@ -79,8 +79,8 @@
 
 | 路径 | 职责 |
 | --- | --- |
-| [`module.json`](module.json) | 规范模块身份（`id: "ICS.stm32h743xi"`、`kind: "board"`）与最小直接依赖声明（`ST.stm32h7`、`Panels.presets`、`Panels.gt9xx`） |
-| [`devicetree/board.cs`](devicetree/board.cs) | 主板 C# 硬件描述（`STM32H743XIH6`、`WKS70WSV078-WCT` LTDC、32-bit Bank 2 SDRAM、TIM3/PB0 PWM 背光、USART1、I2C2/4、SDMMC1、USB2_OTG_FS、GPIO）与固件级声明 |
+| [`module.json`](module.json) | 规范模块身份（`id: "ICS.stm32h743xi"`、`kind: "board"`）与最小直接依赖声明（`ST.stm32h7`、`Memory.w25qxx`、`Memory.at24cxx`、`Panels.presets`、`Panels.gt9xx`） |
+| [`devicetree/board.cs`](devicetree/board.cs) | 主板 C# 硬件描述（`STM32H743XIH6`、`WKS70WSV078-WCT` LTDC、32-bit Bank 2 SDRAM、Dual-Flash QSPI NOR、片内 Bank 2 DTB Flash `dtb_flash`、I2C4 `BL24C16F` EEPROM `eeprom0`、TRNG `rng0`、CRC、IWDG/WWDG、RTC、TIM3/PB0 PWM 背光、USART1、I2C2/4、SDMMC1/2、USB2_OTG_FS、GPIO）与固件级声明 |
 | [`configs/nsh.csconfig`](configs/nsh.csconfig) | 原生 JSON 板级软件策略默认基线（`kind: "baseline"`，已启用 `display_test` 等强类型测试套件） |
 | [`native/include/board.h`](native/include/board.h) | 板级公开头文件 |
 | [`doc/`](doc/) | 原理图与 7 英寸 RGB 电容触摸屏原厂规格存档 |
@@ -107,5 +107,25 @@ nsh> display_test bl 50              # 设置背光亮度（0..100%，映射为 
 nsh> display_test standby            # 熄灭背光进入待机态（保持帧缓冲状态）
 nsh> display_test on                 # 恢复点亮扫描
 nsh> display_test off                # 确定性静默停机并释放会话与临时 SDRAM 堆
+```
+
+其他已接入片上与片外器件的实板 NSH 验证命令：
+
+```text
+# I2C4 板载 U10 BL24C16F 2 KB EEPROM（别名 eeprom）
+nsh> mtd_test -d eeprom info         # 核对 total_bytes=2048 (2 KB), erase/page=16 B, NO_ERASE=yes
+nsh> mtd_test -d eeprom rw           # 末页擦除 -> 写入 -> 回读校验
+nsh> mtd_test -d eeprom unaligned    # 0x7E0..0x7FF 窗口跨页非对齐写与左右哨兵保护
+nsh> mtd_test -d eeprom overwrite    # 免擦直接覆写跨 0x56/0x57 256 B 块边界
+
+# 片内 Bank 2 Sector 7 (0x081E0000, 128 KB) DTB 分区（别名 dtb，真 Dual-Bank RWW）
+nsh> mtd_test -d dtb info            # 核对 total_bytes=131072 (128 KB), page=32 B, XIP=yes
+nsh> dtb_tool status                 # 查看当前活动 DTB 与片内 DTB 分区校验状态
+nsh> dtb_tool restore-default        # RAM 预验 -> 擦除 -> 反序提交（Commit-Word-Last）-> 双复验
+nsh> dtb_tool erase                  # 清空外部 DTB 分区并回退至内嵌默认 DTB
+
+# 片上硬件真随机数发生器 TRNG（别名 rng）
+nsh> rng_test info                   # 查看能力位与 RNG 内核时钟
+nsh> rng_test all                    # 完整校验非对齐提取、NIST 统计健康检测与并发/时钟停泊
 ```
 

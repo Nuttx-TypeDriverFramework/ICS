@@ -1,12 +1,14 @@
 using CSConfig.Hardware;
 using CSConfig.NuttX.Families;
 using CSConfig.NuttX.Families.Usb;
+using Memory.Devices.At24cxx;
+using Memory.Devices.W25qxx;
 using Panels.Devices.Gt9xx;
 using Panels.Presets;
 using ST.STM32.STM32H7;
 using ST.STM32.STM32H7.Host;
 using ST.STM32.STM32H7.STM32H743;
-using Winbond.Devices.W25qxx;
+using Timer = ST.STM32.STM32H7.Host.Timer;
 
 namespace ICS.Boards;
 
@@ -53,6 +55,7 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
         get
         {
             var bl0   = new Pwm("bl0", TimChannel.Ch3, H743.PB0);
+            var tim6  = Tim.Trigger("tim6", H743.TIM6, sampleHz: 48_000);
             var tpInt = new Gpio("tp_int", H743.PB5.ActiveLow(), GpioMode.Input(GpioPull.Up, irq: new()));
             var tpRst = Gpio.Reset("tp_rst", H743.PB12.ActiveLow());
             return
@@ -94,14 +97,33 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
                     Profile = W25qxx.W25Q256JV,
                 },
 
-                // Stage 20/30: On-chip hardware CRC, watchdogs (IWDG + WWDG), and LSE-backed RTC.
+                // Stage 20/30: On-chip hardware CRC, TRNG, watchdogs (IWDG + WWDG), LSE-backed RTC, and Bank 2 DTB Flash.
                 new Crc("crc0", H743.CRC),
+                new Rng("rng0", H743.RNG),
                 new Iwdg("iwdg0", H743.IWDG1) { FreezeOnDebug = true },
                 new Wwdg("wwdg0", H743.WWDG1) { FreezeOnDebug = true, NvicPriority = 8 },
                 new Rtc("rtc0", H743.RTC),
+                InternalFlash.ForDtbPartition("dtb_flash", H743.FLASH),
 
                 // Stage 20/30: PWM backlight (20 kHz TIM3_CH3 on PB0, idle LOW to prevent boot flash).
                 new Tim("tim3", H743.TIM3) { PeriodNs = PwmFamily.FreqHz(20_000), Channels = [bl0] },
+
+                // Stage 20/30: On-chip 12-bit dual buffered DAC1 (PA4/PA5) + 48 kHz TIM6_TRGO + DMA1.S4.
+                tim6,
+                new Dac("dac0", H743.DAC1)
+                {
+                    Channels = [DacChannelSpec.Buffered(H743.PA4), DacChannelSpec.Buffered(H743.PA5)],
+                    Trigger = DacTrigger.TimTrgo(tim6),
+                    Dma = H743.DMA1.Stream4,
+                },
+
+                // Stage 30: Hardware timers: 32-bit Counter (TIM5), Quadrature Encoder x4 (TIM4 PB6/PB7), PWM Input Capture (TIM15 PE5).
+                new Timer("timer0", H743.TIM5),
+                new Timer("enc0", H743.TIM4, TimerMode.Encoder(
+                    chA: H743.PB6, chB: H743.PB7,
+                    scale: TimerEncoderScale.X4, filter: 4, pull: PinPull.Up)),
+                new Timer("cap0", H743.TIM15, TimerMode.Capture(
+                    TimChannel.Ch1, H743.PE5, TimerCaptureMode.PwmInput, tickHz: 1_000_000)),
 
                 // Stage 20: Common-anode RGB LEDs (active-low), EXTI buttons (20 ms debounce), and CTP INT/RST.
                 Gpio.Led("led0", H743.PA3.ActiveLow()),
@@ -148,7 +170,14 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
                         },
                     ],
                 },
-                new I2c("i2c4", H743.I2C4) { Scl = H743.PD12, Sda = H743.PD13, SpeedHz = 400_000 },
+                new I2c("i2c4", H743.I2C4)
+                {
+                    Scl = H743.PD12, Sda = H743.PD13, SpeedHz = 400_000,
+                    Devices =
+                    [
+                        new At24cxx("eeprom0") { Spec = At24cxxSpec.BL24C16F },
+                    ],
+                },
 
                 // Stage 30: MicroSD card slot -> SDMMC1 4-bit IDMA (pure hardware; VFS bridge in Chosen).
                 new Sdmmc("sd0", H743.SDMMC1)
@@ -156,6 +185,15 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
                     Ck = H743.PC12, Cmd = H743.PD2,
                     Data = [H743.PC8, H743.PC9, H743.PC10, H743.PC11],
                     Media = SdmmcMediaPolicy.SdOnly,
+                },
+
+                // Stage 30: Onboard 512 MB (4 Gb) SD NAND (U5 XCZSDNAND4GAS) -> SDMMC2 4-bit IDMA.
+                new Sdmmc("sdnand0", H743.SDMMC2)
+                {
+                    Ck = H743.PC1, Cmd = H743.PA0,
+                    Data = [H743.PB14, H743.PB15, H743.PB3, H743.PB4],
+                    Media = SdmmcMediaPolicy.SdOnly,
+                    Removable = false,
                 },
 
                 // Stage 30/40: USB2_OTG_FS composite device (CDC-ACM VCOM + CDC-NCM Ethernet).
@@ -177,7 +215,12 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
     [
         Alias.Required("debug", "uart0"),
         Alias.Optional("storage", "qspi0"),
+        Alias.Optional("dtb", "dtb_flash"),
+        Alias.Optional("eeprom", "eeprom0"),
         Alias.Optional("crc", "crc0"),
+        Alias.Optional("rng", "rng0"),
+        Alias.Optional("dac", "dac0"),
+        Alias.Optional("timer", "timer0"),
         Alias.Optional("wdt", "iwdg0"),
         Alias.Optional("wwdt", "wwdg0"),
         Alias.Optional("rtc", "rtc0"),
@@ -186,10 +229,15 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
         Alias.Optional("jpeg", "jpeg0"),
         Alias.Optional("touch", "touch0"),
         Alias.Optional("sdcard", "sd0"),
-        .. Alias.OptionalSelf("bl0", "led0", "led1", "key0", "wkup", "i2c2", "i2c4", "usb0", "usb_cdc0", "usb_net0"),
+        Alias.Optional("sdnand", "sdnand0"),
+        .. Alias.OptionalSelf("bl0", "enc0", "cap0", "led0", "led1", "key0", "wkup", "i2c2", "i2c4", "usb0", "usb_cdc0", "usb_net0"),
     ];
 
-    public override Chosen Chosen => new() { Console = "uart0", Policies = [PosixVfs.Block("sd0"), PosixClock.SyncFrom("rtc0")] };
+    public override Chosen Chosen => new()
+    {
+        Console = "uart0",
+        Policies = [PosixVfs.Block("sd0"), PosixVfs.Block("sdnand0"), PosixClock.SyncFrom("rtc0")],
+    };
 
     public override FirmwareDecl Firmware => new()
     {

@@ -1,7 +1,7 @@
 using CSConfig.Hardware;
 using CSConfig.NuttX.Families;
+using Memory.Devices.W25qxx;
 using ST.STM32.STM32H7.Host;
-using Winbond.Devices.W25qxx;
 using static ICS.Boards.IcsStm32H723ZgBoard;
 
 namespace ICS.Boards;

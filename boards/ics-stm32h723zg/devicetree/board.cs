@@ -1,11 +1,12 @@
 using CSConfig.Hardware;
 using CSConfig.NuttX.Families;
 using CSConfig.NuttX.Families.Usb;
-using Motorcomm.Devices.Yt8512h;
+using Memory.Devices.W25qxx;
+using Network.Devices.Yt8512h;
 using ST.STM32.STM32H7;
 using ST.STM32.STM32H7.Host;
 using ST.STM32.STM32H7.STM32H723;
-using Winbond.Devices.W25qxx;
+using Timer = ST.STM32.STM32H7.Host.Timer;
 
 namespace ICS.Boards;
 
@@ -41,6 +42,7 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         {
             var phyRst = Gpio.Reset("phy_rst", H723.PF10.ActiveLow());
             var tim6 = Tim.Trigger("tim6", H723.TIM6, sampleHz: 20_000);
+            var tim7 = Tim.Trigger("tim7", H723.TIM7, sampleHz: 50_000);
             var can0 = new Fdcan("can0", H723.FDCAN1)
             {
                 Tx = H723.PB9, Rx = H723.PB8,
@@ -83,6 +85,7 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
 
                 new Dma2d("gfx0", H723.DMA2D),
                 new Crc("crc0", H723.CRC),
+                new Rng("rng0", H723.RNG),
                 new Iwdg("iwdg0", H723.IWDG1) { FreezeOnDebug = true },
                 new Wwdg("wwdg0", H723.WWDG1) { FreezeOnDebug = true, NvicPriority = 8 },
                 new Rtc("rtc0", H723.RTC),
@@ -191,6 +194,20 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
                     Channels = [AdcChannelSpec.SingleEnded(H723.PA6), AdcChannelSpec.SingleEnded(H723.PB1)],
                 },
 
+                // On-chip 12-bit internal-only DAC1 (protects PA4/PA5 FMC SDRAM D8/D9) + 50 kHz TIM7_TRGO + DMA1.S7.
+                tim7,
+                new Dac("dac0", H723.DAC1)
+                {
+                    Channels = [DacChannelSpec.InternalOnly(1), DacChannelSpec.InternalOnly(2)],
+                    Trigger = DacTrigger.TimTrgo(tim7),
+                    Dma = H723.DMA1.Stream7,
+                },
+
+                // Hardware timers: 32-bit Counter (TIM5) and PWM Input Capture (TIM15 PC12).
+                new Timer("timer0", H723.TIM5),
+                new Timer("cap0", H723.TIM15, TimerMode.Capture(
+                    TimChannel.Ch1, H723.PC12, TimerCaptureMode.PwmInput, tickHz: 1_000_000)),
+
                 // Dual CAN-FD transceivers sharing 10 KB Message RAM (can1 cloned via record 'with').
                 can0,
                 can0 with { Name = "can1", Instance = H723.FDCAN2, Tx = H723.PB13, Rx = H723.PB12 },
@@ -209,13 +226,16 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         Alias.Optional("wave_in", "adc1_wave"),
         Alias.Optional("gfx2d", "gfx0"),
         Alias.Optional("crc", "crc0"),
+        Alias.Optional("rng", "rng0"),
+        Alias.Optional("dac", "dac0"),
+        Alias.Optional("timer", "timer0"),
         Alias.Optional("wdt", "iwdg0"),
         Alias.Optional("wwdt", "wwdg0"),
         Alias.Optional("rtc", "rtc0"),
         .. Alias.OptionalSelf(
             "usb0", "usb_cdc0", "usb_bulk0", "usb_net0", "usb_msc0",
             "led0", "led1", "led2", "key0", "phy_rst", "gpio_out0", "gpio_in0",
-            "i2c3", "pwm0", "pwm1", "pwm2", "can0", "can1", "eth0", "ospi0"),
+            "i2c3", "pwm0", "pwm1", "pwm2", "cap0", "can0", "can1", "eth0", "ospi0"),
     ];
 
     public override Chosen Chosen => new() { Console = "uart0", Policies = [PosixVfs.Block("sd0"), PosixClock.SyncFrom("rtc0")] };
