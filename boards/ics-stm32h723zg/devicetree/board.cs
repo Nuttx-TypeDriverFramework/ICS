@@ -82,6 +82,10 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
                 },
 
                 new Dma2d("gfx0", H723.DMA2D),
+                new Crc("crc0", H723.CRC),
+                new Iwdg("iwdg0", H723.IWDG1) { FreezeOnDebug = true },
+                new Wwdg("wwdg0", H723.WWDG1) { FreezeOnDebug = true, NvicPriority = 8 },
+                new Rtc("rtc0", H723.RTC),
 
                 // CN1 J-Link VCOM (USART1) & Header H3 auxiliary UART (USART2).
                 new Uart("uart0", H723.USART1)
@@ -204,13 +208,17 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         Alias.Optional("vbat_div4", "ain_vbat_div4"),
         Alias.Optional("wave_in", "adc1_wave"),
         Alias.Optional("gfx2d", "gfx0"),
+        Alias.Optional("crc", "crc0"),
+        Alias.Optional("wdt", "iwdg0"),
+        Alias.Optional("wwdt", "wwdg0"),
+        Alias.Optional("rtc", "rtc0"),
         .. Alias.OptionalSelf(
             "usb0", "usb_cdc0", "usb_bulk0", "usb_net0", "usb_msc0",
             "led0", "led1", "led2", "key0", "phy_rst", "gpio_out0", "gpio_in0",
             "i2c3", "pwm0", "pwm1", "pwm2", "can0", "can1", "eth0", "ospi0"),
     ];
 
-    public override Chosen Chosen => new() { Console = "uart0", Policies = [PosixVfs.Block("sd0")] };
+    public override Chosen Chosen => new() { Console = "uart0", Policies = [PosixVfs.Block("sd0"), PosixClock.SyncFrom("rtc0")] };
 
     public override FirmwareDecl Firmware => new()
     {

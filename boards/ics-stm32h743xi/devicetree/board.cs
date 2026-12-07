@@ -6,6 +6,7 @@ using Panels.Presets;
 using ST.STM32.STM32H7;
 using ST.STM32.STM32H7.Host;
 using ST.STM32.STM32H7.STM32H743;
+using Winbond.Devices.W25qxx;
 
 namespace ICS.Boards;
 
@@ -39,6 +40,7 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
         Apb1Divider = 2, Apb2Divider = 2, Apb3Divider = 2, Apb4Divider = 2,
         Pll2M = 5, Pll2N = 80, Pll2R = 2,
         FmcSource = FmcClockSource.Pll2R,
+        QspiSource = QspiClockSource.Pll2R,
         SdmmcSource = SdmmcClockSource.Pll2R,
         I2c1235Source = I2c1235ClockSource.Hsi,
         I2c4Source = I2c4ClockSource.Hsi,
@@ -81,6 +83,22 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
                     ReadPipeDelay = 1,
                     AllowExecute = true,
                 },
+
+                // Stage 10: Dual-Flash QUADSPI NOR (U3 + U4 2x W25Q256JV = 64 MB @ 100 MHz, XIP @ 0x90000000).
+                new QspiFlash("qspi0", H743.QUADSPI)
+                {
+                    Ncs = H743.PG6, Clk = H743.PF10,
+                    Wiring = QspiFlashWiring.DualFlash(
+                        bank1: [H743.PF8, H743.PF9, H743.PF7, H743.PF6],
+                        bank2: [H743.PH2, H743.PH3, H743.PG9, H743.PG14]),
+                    Profile = W25qxx.W25Q256JV,
+                },
+
+                // Stage 20/30: On-chip hardware CRC, watchdogs (IWDG + WWDG), and LSE-backed RTC.
+                new Crc("crc0", H743.CRC),
+                new Iwdg("iwdg0", H743.IWDG1) { FreezeOnDebug = true },
+                new Wwdg("wwdg0", H743.WWDG1) { FreezeOnDebug = true, NvicPriority = 8 },
+                new Rtc("rtc0", H743.RTC),
 
                 // Stage 20/30: PWM backlight (20 kHz TIM3_CH3 on PB0, idle LOW to prevent boot flash).
                 new Tim("tim3", H743.TIM3) { PeriodNs = PwmFamily.FreqHz(20_000), Channels = [bl0] },
@@ -158,6 +176,11 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
     public override Aliases Aliases =>
     [
         Alias.Required("debug", "uart0"),
+        Alias.Optional("storage", "qspi0"),
+        Alias.Optional("crc", "crc0"),
+        Alias.Optional("wdt", "iwdg0"),
+        Alias.Optional("wwdt", "wwdg0"),
+        Alias.Optional("rtc", "rtc0"),
         Alias.Optional("display", "lcd0"),
         Alias.Optional("gfx2d", "gfx0"),
         Alias.Optional("jpeg", "jpeg0"),
@@ -166,7 +189,7 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
         .. Alias.OptionalSelf("bl0", "led0", "led1", "key0", "wkup", "i2c2", "i2c4", "usb0", "usb_cdc0", "usb_net0"),
     ];
 
-    public override Chosen Chosen => new() { Console = "uart0", Policies = [PosixVfs.Block("sd0")] };
+    public override Chosen Chosen => new() { Console = "uart0", Policies = [PosixVfs.Block("sd0"), PosixClock.SyncFrom("rtc0")] };
 
     public override FirmwareDecl Firmware => new()
     {

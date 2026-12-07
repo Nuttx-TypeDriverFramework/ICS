@@ -1,4 +1,5 @@
 using CSConfig.Hardware;
+using CSConfig.NuttX.Families;
 using ST.STM32.STM32H7.Host;
 using Winbond.Devices.W25qxx;
 using static ICS.Boards.IcsStm32H723ZgBoard;
@@ -7,8 +8,8 @@ namespace ICS.Boards;
 
 /// <summary>
 /// Derived Board B sharing the exact single firmware image of IcsStm32H723ZgBoard:
-/// swaps 'debug' (USART2) and 'modbus' (USART1), adds SPI4 + nested W25Qxx ('storage').
-/// Inherits Base.Chosen (Console = "uart0", Policies = [PosixVfs.Block("sd0")]).
+/// swaps 'debug' (USART2) and 'modbus' (USART1), adds SPI4 + nested W25Qxx ('storage'),
+/// and omits RTC so Chosen overrides Policies to [PosixVfs.Block("sd0")] only.
 /// </summary>
 public sealed class IcsStm32H723ZgBoardB : DerivedBoard<IcsStm32H723ZgBoard>
 {
@@ -34,4 +35,6 @@ public sealed class IcsStm32H723ZgBoardB : DerivedBoard<IcsStm32H723ZgBoard>
         Alias.Bind("sdcard", "sd0"),
         Alias.Bind("storage", "flash0"),
     ];
+
+    public override Chosen Chosen => new() { Console = "uart0", Policies = [PosixVfs.Block("sd0")] };
 }

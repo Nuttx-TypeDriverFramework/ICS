@@ -3,6 +3,7 @@
   "kind": "board",
   "depends": [
     "ST.stm32h7",
+    "Winbond.w25qxx",
     "Panels.presets",
     "Panels.gt9xx"
   ]
