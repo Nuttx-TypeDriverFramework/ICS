@@ -3,6 +3,7 @@
   "kind": "board",
   "depends": [
     "ST.stm32h7",
-    "Goodix.gt9xx"
+    "Panels.presets",
+    "Panels.gt9xx"
   ]
 }
