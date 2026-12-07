@@ -1,6 +1,7 @@
 using CSConfig.Hardware;
 using CSConfig.NuttX.Families;
 using CSConfig.NuttX.Families.Usb;
+using FocalTech.Devices.Ft5446u;
 using ST.STM32.STM32H7;
 using ST.STM32.STM32H7.Host;
 using ST.STM32.STM32H7.STM32H743;
@@ -56,7 +57,9 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
     {
         get
         {
-            var bl0 = new Pwm("bl0", TimChannel.Ch3, H743.PB0);
+            var bl0   = new Pwm("bl0", TimChannel.Ch3, H743.PB0);
+            var tpInt = new Gpio("tp_int", H743.PB5.ActiveLow(), GpioMode.Input(GpioPull.Up, irq: new()));
+            var tpRst = Gpio.Reset("tp_rst", H743.PB12.ActiveLow());
             return
             [
                 // Stage 10: U2 IS42S32800J-7BLI 32 MB 32-bit SDRAM on FMC Bank 2 @ 0xD0000000
@@ -89,11 +92,13 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
                 // Stage 20/30: PWM backlight (20 kHz TIM3_CH3 on PB0, idle LOW to prevent boot flash).
                 new Tim("tim3", H743.TIM3) { PeriodNs = PwmFamily.FreqHz(20_000), Channels = [bl0] },
 
-                // Stage 20: Common-anode RGB LEDs (active-low) and EXTI buttons (20 ms debounce).
+                // Stage 20: Common-anode RGB LEDs (active-low), EXTI buttons (20 ms debounce), and CTP INT/RST.
                 Gpio.Led("led0", H743.PA3.ActiveLow()),
                 Gpio.Led("led1", H743.PB1.ActiveLow()),
                 Gpio.Button("key0", H743.PA8.ActiveLow()),
                 Gpio.Button("wkup", H743.PA2.ActiveLow()),
+                tpInt,
+                tpRst,
 
                 // Stage 30: COM Type-C + U6 CH340X -> USART1 (115200 8N1, DMA1 S0/S1).
                 new Uart("uart0", H743.USART1)
@@ -114,11 +119,23 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
                 // Stage 30: On-chip DMA2D (Chrom-ART v2) 2D raster accelerator.
                 new Dma2d("gfx0", H743.DMA2D),
 
-                // Stage 30: I2C2 (400 kHz, DMA1 S2/S3) -> FT5446U touch; I2C4 (400 kHz, IRQ) -> EEPROM.
+                // Stage 30: On-chip hardware JPEG codec (MDMA Ch0/Ch1 & 32 KB AXI ping-pong auto-derived).
+                new Jpeg("jpeg0", H743.JPEG),
+
+                // Stage 30/40: I2C2 (400 kHz, DMA1 S2/S3) -> FT5446U 5-point CTP; I2C4 (400 kHz, IRQ) -> EEPROM.
                 new I2c("i2c2", H743.I2C2)
                 {
                     Scl = H743.PB10, Sda = H743.PB11, SpeedHz = 400_000,
                     Transfer = Io.Dma(rx: H743.DMA1.Stream2, tx: H743.DMA1.Stream3),
+                    Devices =
+                    [
+                        new Ft5446u("touch0")
+                        {
+                            Width = 1024, Height = 600,
+                            IntPin = tpInt,
+                            ResetPin = tpRst,
+                        },
+                    ],
                 },
                 new I2c("i2c4", H743.I2C4) { Scl = H743.PD12, Sda = H743.PD13, SpeedHz = 400_000 },
 
@@ -150,6 +167,8 @@ public sealed class IcsStm32H743XiBoard : BoardDefinition
         Alias.Required("debug", "uart0"),
         Alias.Optional("display", "lcd0"),
         Alias.Optional("gfx2d", "gfx0"),
+        Alias.Optional("jpeg", "jpeg0"),
+        Alias.Optional("touch", "touch0"),
         Alias.Optional("sdcard", "sd0"),
         .. Alias.OptionalSelf("bl0", "led0", "led1", "key0", "wkup", "i2c2", "i2c4", "usb0", "usb_cdc0", "usb_net0"),
     ];
