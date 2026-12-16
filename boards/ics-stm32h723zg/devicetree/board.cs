@@ -245,13 +245,8 @@ public sealed class IcsStm32H723ZgBoard : BoardDefinition
         Dtb = DtbPartition.Flash(address: 0x080E0000, size: 64 * 1024),
         AlsoSupport =
         [
-            Spi.Support(maxDevices: 1, transport: TransportMode.Dma),
-            W25qxx.Support(maxDevices: 1),
-        ],
-        Capacity =
-        [
-            UsbSerialFamily.Max(devices: 1, storageBytes: 3072),
-            UsbMscFamily.Max(devices: 1, storageBytes: 33280),
+            Spi.Support(transport: TransportMode.Dma),
+            W25qxx.Support(),
         ],
         OptionalAliases = [("storage", MtdFamily.Ref)],
     };
