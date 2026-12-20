@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "ICS",
+  "classifications": [
+    "Embedded",
+    "NuttX",
+    "Board",
+    "STM32H7"
+  ],
+  "identity": "ICS.Stm32H743Xi.Board.CSharp",
+  "name": "ICS STM32H743XI Board Project (H743 开发板工程)",
+  "shortName": "ics-stm32h743xi",
+  "sourceName": "MyProduct",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "primaryOutputs": [
+    {
+      "path": "MyProduct.csproj"
+    }
+  ]
+}

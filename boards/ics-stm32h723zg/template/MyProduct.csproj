@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Nuttx.Sdk" Version="1.0.0" />
+    <PackageReference Include="NuttX.kernel" Version="1.0.0" />
+    <PackageReference Include="NuttX.apps" Version="1.0.0" />
+    <PackageReference Include="ST.stm32h7" Version="1.0.0" />
+    <PackageReference Include="Memory.w25qxx" Version="1.0.0" />
+    <PackageReference Include="Network.yt8512h" Version="1.0.0" />
+  </ItemGroup>
+</Project>

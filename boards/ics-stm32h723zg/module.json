@@ -1,9 +1,7 @@
 {
   "id": "ICS.stm32h723zg",
   "kind": "board",
-  "depends": [
-    "ST.stm32h7",
-    "Memory.w25qxx",
-    "Network.yt8512h"
-  ]
+  "version": "1.0.0",
+  "displayName": "ICS STM32H723ZG Board",
+  "description": "ICS STM32H723ZGT6 hardware board definition and default configurations."
 }

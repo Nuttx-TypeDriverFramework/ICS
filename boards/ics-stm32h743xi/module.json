@@ -1,11 +1,7 @@
 {
   "id": "ICS.stm32h743xi",
   "kind": "board",
-  "depends": [
-    "ST.stm32h7",
-    "Memory.w25qxx",
-    "Memory.at24cxx",
-    "Panels.presets",
-    "Panels.gt9xx"
-  ]
+  "version": "1.0.0",
+  "displayName": "ICS STM32H743XI Core Board",
+  "description": "ICS STM32H743XIH6 Core Board V1.1 hardware definition and default configurations."
 }

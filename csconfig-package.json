@@ -1,7 +1,4 @@
 {
-  "id": "ICS",
-  "kind": "modules",
-  "version": "1.0.0",
   "displayName": "ICS Boards",
   "modules": [
     "boards/ics-stm32h723zg",

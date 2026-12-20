@@ -82,7 +82,6 @@
 | [`module.json`](module.json) | 规范模块身份（`id: "ICS.stm32h743xi"`、`kind: "board"`）与最小直接依赖声明（`ST.stm32h7`、`Memory.w25qxx`、`Memory.at24cxx`、`Panels.presets`、`Panels.gt9xx`） |
 | [`devicetree/board.cs`](devicetree/board.cs) | 主板 C# 硬件描述（`STM32H743XIH6`、`WKS70WSV078-WCT` LTDC、32-bit Bank 2 SDRAM、Dual-Flash QSPI NOR、片内 Bank 2 DTB Flash `dtb_flash`、I2C4 `BL24C16F` EEPROM `eeprom0`、TRNG `rng0`、CRC、IWDG/WWDG、RTC、TIM3/PB0 PWM 背光、USART1、I2C2/4、SDMMC1/2、USB2_OTG_FS、GPIO）与固件级声明 |
 | [`configs/nsh.csconfig`](configs/nsh.csconfig) | 原生 JSON 板级软件策略默认基线（`kind: "baseline"`，已启用 `display_test` 等强类型测试套件） |
-| [`native/include/board.h`](native/include/board.h) | 板级公开头文件 |
 | [`doc/`](doc/) | 原理图与 7 英寸 RGB 电容触摸屏原厂规格存档 |
 
 ---
