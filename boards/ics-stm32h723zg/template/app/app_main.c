@@ -4,7 +4,7 @@
 #include <generated/typed/devices.h>
 #include <generated/typed/sdk_versions.h>
 
-int my_product_main(int argc, char *argv[])
+int app_main(int argc, char *argv[])
 {
   (void)argc;
   (void)argv;

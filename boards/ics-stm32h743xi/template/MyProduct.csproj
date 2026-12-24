@@ -5,6 +5,7 @@
 
   <ItemGroup>
     <PackageReference Include="Nuttx.Sdk" Version="1.0.0" />
+    <PackageReference Include="CSConfig.NuttX" Version="1.0.0" />
     <PackageReference Include="NuttX.kernel" Version="1.0.0" />
     <PackageReference Include="NuttX.apps" Version="1.0.0" />
     <PackageReference Include="ST.stm32h7" Version="1.0.0" />
